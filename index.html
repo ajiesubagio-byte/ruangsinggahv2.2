@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Booking Kamar & Laporan Keuangan</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f7fb; margin: 0; padding: 20px; }
+  h1 { text-align: center; color: #0056b3; }
+  .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+  input, select, button { padding: 8px; border: 1px solid #ccc; border-radius: 6px; width: 100%; box-sizing: border-box; }
+  button { background: #0056b3; color: white; cursor: pointer; font-weight: bold; }
+  button:hover { background: #003d80; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+  th { background: #e8f0fe; }
+  .flex { display: flex; gap: 10px; }
+  .flex-2 { flex: 1; }
+</style>
+</head>
+<body>
+<h1>Booking Kamar</h1>
+
+<div class="card">
+  <h3>Tambah Booking</h3>
+  <input id="name" placeholder="Nama Customer">
+  <input id="room" placeholder="Nomor Kamar">
+  <div class="flex">
+    <div class="flex-2"><label>Tanggal Masuk</label><input type="date" id="date"></div>
+    <div class="flex-2"><label>Jam Masuk</label><input type="time" id="checkin"></div>
+    <div class="flex-2"><label>Jam Keluar</label><input type="time" id="checkout"></div>
+  </div>
+  <input id="price" type="number" placeholder="Harga (angka)">
+  <button onclick="saveBooking()">Simpan Booking</button>
+  <p id="status"></p>
+</div>
+
+<div class="card">
+  <h3>Filter & Daftar Booking</h3>
+  <div class="flex">
+    <div class="flex-2"><input type="date" id="filterDate"></div>
+    <div class="flex-2"><input placeholder="Nomor Kamar" id="filterRoom"></div>
+    <button onclick="loadBookings()">Muat</button>
+  </div>
+  <table id="bookingTable">
+    <thead>
+      <tr><th>ID</th><th>Nama</th><th>Kamar</th><th>Tgl Masuk</th><th>Jam Masuk</th><th>Jam Keluar</th><th>Harga</th><th>Status</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Laporan Keuangan</h3>
+  <div class="flex">
+    <div class="flex-2"><label>Start</label><input type="date" id="start"></div>
+    <div class="flex-2"><label>End</label><input type="date" id="end"></div>
+    <button onclick="generateReport()">Generate</button>
+  </div>
+  <p id="report"></p>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwZ4peq6g8XIvHqRPWdeDyLEWSKaVS9Zp3szJNE2KKMCboDtGW8QMUq5p8-4NeZErgu1g/exec'; // ganti ini
+
+async function saveBooking() {
+  const data = {
+    name: document.getElementById('name').value,
+    room: document.getElementById('room').value,
+    date: document.getElementById('date').value,
+    checkin: document.getElementById('checkin').value,
+    checkout: document.getElementById('checkout').value,
+    price: document.getElementById('price').value
+  };
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
+  const result = await res.json();
+  document.getElementById('status').textContent = 'Tersimpan (ID: ' + result.id + ')';
+  loadBookings(); // auto refresh daftar
+}
+
+async function loadBookings() {
+  const date = document.getElementById('filterDate').value;
+  const room = document.getElementById('filterRoom').value;
+  const callbackName = 'cb_' + Math.floor(Math.random() * 100000);
+  window[callbackName] = function(response) {
+    renderTable(response.data);
+    delete window[callbackName];
+  };
+  const script = document.createElement('script');
+  script.src = `${API_URL}?action=list&date=${date}&room=${room}&callback=${callbackName}`;
+  document.body.appendChild(script);
+}
+
+function renderTable(data) {
+  const tbody = document.querySelector('#bookingTable tbody');
+  tbody.innerHTML = '';
+  data.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.ID}</td><td>${r.Customer}</td><td>${r.Room}</td><td>${r.CheckInDate}</td><td>${r.CheckInTime}</td><td>${r.CheckOutTime}</td><td>${r.Price}</td><td>${r.Status}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function generateReport() {
+  const start = document.getElementById('start').value;
+  const end = document.getElementById('end').value;
+  const callbackName = 'cb_' + Math.floor(Math.random() * 100000);
+  window[callbackName] = function(response) {
+    const rep = response.report;
+    document.getElementById('report').textContent =
+      `Total ${rep.count} booking, total pendapatan: Rp${rep.total.toLocaleString()}`;
+    delete window[callbackName];
+  };
+  const script = document.createElement('script');
+  script.src = `${API_URL}?action=report&start=${start}&end=${end}&callback=${callbackName}`;
+  document.body.appendChild(script);
+}
+</script>
+</body>
+</html>
